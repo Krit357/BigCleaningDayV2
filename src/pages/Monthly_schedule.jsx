@@ -9,8 +9,8 @@ const Monthly_schedule = () => {
   const today = new Date();
 
   // แสดงเดือนหน้าและเดือนถัดไป
-  const firstDate = new Date(today.getFullYear(), today.getMonth(), 1);
-  const secondDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const firstDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const secondDate = new Date(today.getFullYear(), today.getMonth() + 2, 1);
 
   const year = firstDate.getFullYear();
   const month = firstDate.getMonth() + 1;
