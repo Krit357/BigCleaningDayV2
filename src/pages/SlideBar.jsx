@@ -31,6 +31,11 @@ const SlideBar = () => {
               qr-Generator
             </Link>
           </li>
+          <li>
+            <Link to="day-off" isOpen={isOpen}>
+              Day Off
+            </Link>
+          </li>
         </ul>
       </aside>
 
