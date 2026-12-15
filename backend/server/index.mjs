@@ -116,9 +116,10 @@ async function start() {
 
   app.get("/api/day-off", async (req, res) => {
     try {
-      const records = await dayOff.find().sort({ name: 1 }).toArray();
+      const response = await getDayOff();
+      const data = await response.json();
 
-      res.json(records);
+      res.status(response.status).json(data);
     } catch (error) {
       console.error(error);
       res.status(500).json({ error: error.message });
@@ -127,22 +128,13 @@ async function start() {
 
   app.post("/api/day-off", async (req, res) => {
     try {
-      const { name, startDate, daysOff, vacation } = req.body;
-
-      const newEmployee = {
-        name,
-        startDate,
-        daysOff: Number(daysOff),
-        vacation: Number(vacation),
-        vacationUsage: null,
-      };
-
-      const result = await dayOff.insertOne(newEmployee);
-
-      res.status(201).json({
-        ...newEmployee,
-        _id: result.insertedId,
+      const response = await postDayOff({
+        json: async () => req.body,
       });
+
+      const data = await response.json();
+
+      res.status(response.status).json(data);
     } catch (error) {
       console.error(error);
       res.status(500).json({ error: error.message });
