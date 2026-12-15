@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
+import { GET as getDayOff, POST as postDayOff } from "./api/day-off.js";
 import { MongoClient } from "mongodb";
 
 const app = express();
@@ -14,6 +15,7 @@ async function start() {
 
   const holidays = client.db("companyScheduler").collection("holidays");
   const cleaning = client.db("companyScheduler").collection("cleaning");
+  const dayOff = client.db("companyScheduler").collection("dayOff");
 
   console.log("Cleaning route loaded");
   const defaultCleaning = {
@@ -112,7 +114,40 @@ async function start() {
     res.sendStatus(204);
   });
 
-  app.get("/api/day-off", async (req, res) => {});
+  app.get("/api/day-off", async (req, res) => {
+    try {
+      const records = await dayOff.find().sort({ name: 1 }).toArray();
+
+      res.json(records);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/day-off", async (req, res) => {
+    try {
+      const { name, startDate, daysOff, vacation } = req.body;
+
+      const newEmployee = {
+        name,
+        startDate,
+        daysOff: Number(daysOff),
+        vacation: Number(vacation),
+        vacationUsage: null,
+      };
+
+      const result = await dayOff.insertOne(newEmployee);
+
+      res.status(201).json({
+        ...newEmployee,
+        _id: result.insertedId,
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   app.listen(process.env.PORT || 3001, () => {
     console.log("API running on port 3001");
