@@ -1,24 +1,23 @@
 import React, { useRef, useState, useEffect } from "react";
 import "./DayOff.css";
 
-const STORAGE_KEY = "day-off-employees";
+const API_BASE = import.meta.env.DEV ? "http://localhost:3001" : "";
+
 const ANNUAL_DAYS_OFF = 3;
 
-const ListEmployeeDayOff = () => [];
-
 const DayOff = () => {
-  const [employees, setEmployees] = useState(loadEmployees);
+  const [employees, setEmployees] = useState([]);
   const dialogRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        year: getCurrentYear(),
-        employees,
-      }),
-    );
-  }, [employees]);
+    fetch(`${API_BASE}/api/day-off`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch employee data");
+        return res.json();
+      })
+      .then((records) => setEmployees(records))
+      .catch(console.error);
+  }, []);
 
   function getVacationBalance(employee, date = new Date()) {
     const [day, month, year] = bangkokDateFormatter.format(date).split("/");
@@ -51,7 +50,7 @@ const DayOff = () => {
 
     setEmployees((currentEmployees) =>
       currentEmployees.map((employee) => {
-        if (employee.id !== employeeId) return employee;
+        if (employee._id !== employeeId) return employee;
 
         const balance = getVacationBalance(employee, today);
         if (balance.remaining <= 0) return employee;
@@ -67,7 +66,7 @@ const DayOff = () => {
     );
   }
 
-  function handleAddEmployee(event) {
+  async function handleAddEmployee(event) {
     event.preventDefault();
 
     const form = event.currentTarget;
@@ -82,28 +81,37 @@ const DayOff = () => {
     const newEmployee = {
       name,
       startDate: data.get("startDate"),
-      DaysOff: Number(data.get("daysOff")),
+      daysOff: Number(data.get("daysOff")),
       vacation: Number(data.get("vacation")),
     };
 
-    setEmployees((currentEmployees) => {
-      const maxId = currentEmployees.reduce(
-        (max, employee) => Math.max(max, employee.id),
-        0,
-      );
+    try {
+      const res = await fetch(`${API_BASE}/api/day-off`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newEmployee),
+      });
 
-      return [...currentEmployees, { ...newEmployee, id: maxId + 1 }];
-    });
+      if (!res.ok) {
+        throw new Error("Failed to add employee");
+      }
 
-    form.reset();
-    dialogRef.current.close();
+      const savedEmployee = await res.json();
+
+      setEmployees((prev) => [...prev, savedEmployee]);
+
+      form.reset();
+      dialogRef.current.close();
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   function resetDayOff() {
     setEmployees((currentEmployees) =>
       currentEmployees.map((employee) => ({
         ...employee,
-        DaysOff: ANNUAL_DAYS_OFF,
+        daysOff: ANNUAL_DAYS_OFF,
       })),
     );
   }
@@ -115,23 +123,12 @@ const DayOff = () => {
     }).format(new Date());
   }
 
-  function loadEmployees() {
-    const savedData = localStorage.getItem(STORAGE_KEY);
-    if (!savedData) return ListEmployeeDayOff();
-
-    const { year, employees } = JSON.parse(savedData);
-    if (year === getCurrentYear()) return employees;
-
-    return employees.map((employee) => ({
-      ...employee,
-      DaysOff: ANNUAL_DAYS_OFF,
-    }));
-  }
-
   function reduceDaysOff(employeeId) {
     setEmployees((currentEmployees) =>
       currentEmployees.map((e) =>
-        e.id === employeeId ? { ...e, DaysOff: Math.max(0, e.DaysOff - 1) } : e,
+        e._id === employeeId
+          ? { ...e, daysOff: Math.max(0, e.daysOff - 1) }
+          : e,
       ),
     );
   }
@@ -139,7 +136,9 @@ const DayOff = () => {
   function addDaysOff(employeeId) {
     setEmployees((currentEmployees) =>
       currentEmployees.map((e) =>
-        e.id === employeeId ? { ...e, DaysOff: e.DaysOff + 1 } : e,
+        e._id === employeeId
+          ? { ...e, daysOff: Math.min(3, e.daysOff + 1) }
+          : e,
       ),
     );
   }
@@ -165,15 +164,26 @@ const DayOff = () => {
 
       <ul className="day-off-list-container">
         {employees.map((employee) => (
-          <li className="day-off-list" key={employee.id}>
+          <li className="day-off-list-item" key={employee._id}>
             <strong>{employee.name}</strong>
 
             <p>
               Total Days Off:{" "}
-              <button type="button" onClick={() => reduceDaysOff(employee.id)}>
+              <button
+                type="button"
+                disabled={employee.daysOff === 0}
+                onClick={() => reduceDaysOff(employee._id)}
+              >
                 -
               </button>{" "}
-              {employee.DaysOff}
+              {employee.daysOff}
+              <button
+                type="button"
+                disabled={employee.daysOff === 3}
+                onClick={() => addDaysOff(employee._id)}
+              >
+                +
+              </button>
             </p>
 
             <div>
@@ -185,7 +195,7 @@ const DayOff = () => {
 
               <button
                 type="button"
-                onClick={() => handleUseVacationDay(employee.id)}
+                onClick={() => handleUseVacationDay(employee._id)}
                 disabled={getVacationBalance(employee).remaining <= 0}
               >
                 Use 1 Vacation Day
@@ -196,7 +206,7 @@ const DayOff = () => {
               type="button"
               onClick={() =>
                 setEmployees((currentEmployees) =>
-                  currentEmployees.filter((e) => e.id !== employee.id),
+                  currentEmployees.filter((e) => e._id !== employee._id),
                 )
               }
             >

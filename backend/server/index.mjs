@@ -60,6 +60,7 @@ async function start() {
     },
   };
 
+  //MonthlyCleaning route
   app.get("/api/cleaning", async (req, res) => {
     const saved = await cleaning.findOne({ _id: "office" });
     res.json(
@@ -110,6 +111,8 @@ async function start() {
 
     res.sendStatus(204);
   });
+
+  app.get("/api/day-off", async (req, res) => {});
 
   app.listen(process.env.PORT || 3001, () => {
     console.log("API running on port 3001");
