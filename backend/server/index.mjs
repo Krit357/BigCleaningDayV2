@@ -2,6 +2,11 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 import { GET as getDayOff, POST as postDayOff } from "./api/day-off.js";
+import {
+  GET as getDayOff,
+  POST as postDayOff,
+  DELETE as deleteDayOff,
+} from "./api/day-off.js";
 import { MongoClient } from "mongodb";
 
 const app = express();
@@ -15,7 +20,6 @@ async function start() {
 
   const holidays = client.db("companyScheduler").collection("holidays");
   const cleaning = client.db("companyScheduler").collection("cleaning");
-  const dayOff = client.db("companyScheduler").collection("dayOff");
 
   console.log("Cleaning route loaded");
   const defaultCleaning = {
@@ -134,6 +138,24 @@ async function start() {
 
       const data = await response.json();
 
+      res.status(response.status).json(data);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/day-off", async (req, res) => {
+    try {
+      const response = await deleteDayOff({
+        url: `http://localhost${req.originalUrl}`,
+      });
+
+      if (response.status === 204) {
+        return res.sendStatus(204);
+      }
+
+      const data = await response.json();
       res.status(response.status).json(data);
     } catch (error) {
       console.error(error);

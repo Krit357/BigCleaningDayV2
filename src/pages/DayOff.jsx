@@ -107,6 +107,24 @@ const DayOff = () => {
     }
   }
 
+  async function handleDeleteEmployee(employeeId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/day-off?id=${employeeId}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to delete employee");
+      }
+
+      setEmployees((currentEmployees) =>
+        currentEmployees.filter((e) => e._id !== employeeId),
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   function resetDayOff() {
     setEmployees((currentEmployees) =>
       currentEmployees.map((employee) => ({
@@ -204,11 +222,7 @@ const DayOff = () => {
 
             <button
               type="button"
-              onClick={() =>
-                setEmployees((currentEmployees) =>
-                  currentEmployees.filter((e) => e._id !== employee._id),
-                )
-              }
+              onClick={() => handleDeleteEmployee(employee._id)}
             >
               Delete
             </button>

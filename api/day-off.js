@@ -1,4 +1,5 @@
 import { getDb } from "./_db.js";
+import { ObjectId } from "mongodb";
 
 export async function GET() {
   const db = await getDb();
@@ -28,4 +29,25 @@ export async function POST(request) {
     { ...newEmployee, _id: result.insertedId },
     { status: 201 },
   );
+}
+
+export async function DELETE(request) {
+  const db = await getDb();
+
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id");
+
+  if (!id || !ObjectId.isValid(id)) {
+    return Response.json({ error: "Invalid employee ID" }, { status: 400 });
+  }
+
+  const result = await db.collection("dayOff").deleteOne({
+    _id: new ObjectId(id),
+  });
+
+  if (result.deletedCount === 0) {
+    return Response.json({ error: "Employee not found" }, { status: 404 });
+  }
+
+  return new Response(null, { status: 204 });
 }
